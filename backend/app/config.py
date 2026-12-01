@@ -35,6 +35,11 @@ OPENROUTER_MODEL = _env("OPENROUTER_MODEL", "openai/gpt-4o-mini")
 DEFAULT_LLM_PROVIDER = _env("DEFAULT_LLM_PROVIDER", "gemini")
 
 DATABASE_URL = _env("DATABASE_URL", "sqlite:///./sahakarya.db")
+# Hosted Postgres (Neon, Render, Supabase) gives "postgres://" or "postgresql://" URLs; use the installed psycopg 3 driver.
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgres://"):]
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgresql://"):]
 FRONTEND_ORIGINS = [o.strip() for o in _env(
     "FRONTEND_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
 

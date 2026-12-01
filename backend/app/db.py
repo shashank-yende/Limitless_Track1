@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import (JSON, DateTime, ForeignKey, Integer, String, Text,
+from sqlalchemy import (JSON, DateTime, ForeignKey, Integer, LargeBinary, String, Text,
                         create_engine)
 from sqlalchemy.orm import (DeclarativeBase, Mapped, mapped_column,
                             sessionmaker)
@@ -174,6 +174,13 @@ class SharedFile(Base):
     storage_name: Mapped[str] = mapped_column(String(64))
     message_id: Mapped[str | None] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class FileBlob(Base):
+    """File contents kept in the database, so shared files survive restarts on hosts with temporary disks."""
+    __tablename__ = "file_blobs"
+    id: Mapped[str] = mapped_column(ForeignKey("shared_files.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 def init_db():

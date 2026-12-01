@@ -1,0 +1,48 @@
+# Render Blueprint for the Sahakarya backend (free web service).
+# Secrets use `sync: false`: Render asks for their values in its dashboard; they never live in git.
+services:
+  - type: web
+    name: sahakarya-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      # ---- database (Neon Postgres connection string) ----
+      - key: DATABASE_URL
+        sync: false
+      # ---- Descope ----
+      - key: DESCOPE_PROJECT_ID
+        sync: false
+      - key: DESCOPE_MANAGEMENT_KEY
+        sync: false
+      # ---- CORS: the Cloudflare Pages URL of the frontend ----
+      - key: FRONTEND_ORIGINS
+        sync: false
+      # ---- AI providers (Groq first; several keys comma-separated) ----
+      - key: GROQ_API_KEYS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: DEFAULT_LLM_PROVIDER
+        value: groq
+      - key: GEMINI_MODEL
+        value: gemini-3-flash-preview
+      - key: GEMINI_EMBED_MODEL
+        value: gemini-embedding-001
+      # ---- chat and voice ----
+      - key: STREAM_API_KEY
+        sync: false
+      - key: STREAM_API_SECRET
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false

@@ -9,15 +9,16 @@ import secrets
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 
 from . import stream_chat as sc
 from .auth import CurrentUser, current_user, get_db
-from .db import (Invitation, JoinRequest, Project, ProjectMember, SharedFile, User, Workspace,
+from .db import (FileBlob, Invitation, JoinRequest, Project, ProjectMember, SharedFile, User, Workspace,
                  WorkspaceMember, log_activity)
 
 router = APIRouter(prefix="/api")
@@ -448,6 +449,7 @@ def delete_project(project_id: str, user: CurrentUser = Depends(current_user), d
     require_owner(db, p.workspace_id, user.id)
     for f in db.execute(select(SharedFile).where(SharedFile.project_id == p.id)).scalars():
         (UPLOAD_DIR / f.storage_name).unlink(missing_ok=True)
+    db.execute(delete(FileBlob).where(FileBlob.id.in_(select(SharedFile.id).where(SharedFile.project_id == p.id))))
     db.execute(delete(SharedFile).where(SharedFile.project_id == p.id))
     db.execute(delete(ProjectMember).where(ProjectMember.project_id == p.id))
     name = p.name
@@ -525,12 +527,13 @@ async def upload_file(file: UploadFile = File(...), workspace_id: str = Form(...
     filename = Path(file.filename or "file").name[:200]
     ctype = _check_file(filename, file.content_type or "", data)
 
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     fid = uuid.uuid4().hex
-    (UPLOAD_DIR / fid).write_bytes(data)
     rec = SharedFile(id=fid, workspace_id=workspace_id, project_id=project_id, uploader_id=user.id, filename=filename,
                      content_type=ctype, size=len(data), storage_name=fid)
     db.add(rec)
+    db.flush()
+    # Bytes live in the database (not the server disk), so files survive restarts on free hosting.
+    db.add(FileBlob(id=fid, data=data))
     db.commit()
 
     chat_warning = None
@@ -567,8 +570,13 @@ def download_file(file_id: str, user: CurrentUser = Depends(current_user), db=De
         project_access(db, f.project_id, user.id)
     else:
         membership(db, f.workspace_id, user.id)
-    path = UPLOAD_DIR / f.storage_name
+    headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+    blob = db.get(FileBlob, f.id)
+    if blob is not None:
+        disposition = "attachment; filename*=UTF-8''" + quote(f.filename)
+        return Response(content=blob.data, media_type=f.content_type,
+                        headers={**headers, "Content-Disposition": disposition})
+    path = UPLOAD_DIR / f.storage_name  # files uploaded before database storage
     if not path.exists():
         _err(404, "This file is no longer available.", "not_found")
-    return FileResponse(path, media_type=f.content_type, filename=f.filename,
-                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+    return FileResponse(path, media_type=f.content_type, filename=f.filename, headers=headers)
