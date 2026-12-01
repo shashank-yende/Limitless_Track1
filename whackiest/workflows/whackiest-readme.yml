@@ -1,0 +1,56 @@
+# wHACKiest — personalised README generator
+# Regenerates the managed block of README.md whenever relevant project files change.
+# Optional repository secrets: GEMINI_API_KEY or OPENAI_API_KEY (richer writing).
+# Optional repository variable: PROBLEM_STATEMENT (or commit a PROBLEM_STATEMENT.md file).
+name: wHACKiest README
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - "README.md"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Regenerate even if nothing relevant changed"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: whackiest-readme-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  readme:
+    # never react to the bot's own README commits
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate README
+        id: gen
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PROBLEM_STATEMENT: ${{ vars.PROBLEM_STATEMENT }}
+        run: |
+          python .whackiest/generate_readme.py --repo . --write \
+            ${{ github.event.inputs.force == 'true' && '--force' || '' }} \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit README
+        if: steps.gen.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "scribble: refresh README (${{ steps.gen.outputs.category }})"
+          git push

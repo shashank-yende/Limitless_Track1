@@ -1,0 +1,37 @@
+# ---- Secrets: never commit real keys (use the *.env.example files) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---- Local data ----
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.db.corrupt*
+*.sqlite
+backend/uploads/
+
+# ---- Python ----
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# ---- Node / Vite ----
+frontend/node_modules/
+frontend/dist/
+*.local
+
+# ---- Logs & OS / editor files ----
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/

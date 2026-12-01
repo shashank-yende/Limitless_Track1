@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Connection result | Sahakarya</title>
+    <style>
+      body { font-family: Inter, system-ui, sans-serif; background: #f6f6fb; color: #1d2133; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+      .box { max-width: 560px; padding: 24px; border: 1px solid #e7e8f1; border-radius: 20px; background: #fff; box-shadow: 0 20px 50px -30px rgba(29,33,51,.35); }
+      .err { color: #b91c1c; } .ok { color: #5b5bf0; } p { color: #5b6178; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #fef2f2; color: #991b1b; padding: 12px; border-radius: 8px; font-size: 12px; }
+      a { color: #5b5bf0; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <h2 id="title">Finishing connection…</h2>
+      <p id="status"></p>
+      <pre id="detail" hidden></pre>
+      <a href="/">Return to Sahakarya</a>
+    </div>
+    <script>
+      // Descope / the OAuth provider report failures through query or hash parameters.
+      // Show them instead of silently closing, so a failed connect (e.g. Slack) is visible.
+      const params = new URLSearchParams(location.search + "&" + location.hash.replace(/^#/, ""));
+      const keys = ["err", "error", "error_description", "errorDescription", "errorCode", "errorMessage", "message"];
+      const found = keys.filter((k) => params.get(k)).map((k) => `${k}: ${params.get(k)}`);
+      const title = document.getElementById("title");
+      const status = document.getElementById("status");
+      try { localStorage.setItem("sk_outbound_return", String(Date.now())); } catch (e) { /* ignore */ }
+      if (found.length) {
+        title.textContent = "Connection failed";
+        title.className = "err";
+        status.textContent = "The app was NOT connected. Fix the issue below (usually the provider app's redirect URL or scopes in Descope) and try again.";
+        const d = document.getElementById("detail");
+        d.hidden = false;
+        d.textContent = found.join("\n");
+      } else {
+        title.textContent = "Authorization complete";
+        title.className = "ok";
+        status.textContent = "You can close this tab. Sahakarya will refresh the connection status.";
+        setTimeout(() => window.close(), 1500);
+      }
+    </script>
+  </body>
+</html>
