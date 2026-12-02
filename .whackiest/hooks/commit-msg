@@ -1,0 +1,11 @@
+#!/bin/sh
+# wHACKiest hook (installed by whackiest_commit.py) — do not edit
+[ "$WHACKIEST_SKIP" = "1" ] && exit 0
+ROOT=$(git rev-parse --show-toplevel)
+for PY in python3 python py; do
+  if command -v "$PY" >/dev/null 2>&1 && "$PY" -c "import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)" >/dev/null 2>&1; then
+    exec "$PY" "$ROOT/.whackiest/whackiest_commit.py" hook commit-msg "$@"
+  fi
+done
+echo "[whackiest] Python 3.8+ not found; skipping hook" >&2
+exit 0
