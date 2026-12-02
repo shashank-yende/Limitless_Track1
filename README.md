@@ -9,6 +9,8 @@ and turns that shared context into answers and **human-approved** actions.
 
 **wHACKiest 2026 · Team LIMITLESS · Track 1: *Make MCP Matter***
 
+**Live app: [sahakarya-al7.pages.dev](https://sahakarya-al7.pages.dev)** · API: [sahakarya-api-55nu.onrender.com](https://sahakarya-api-55nu.onrender.com/api/health)
+
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -263,6 +265,18 @@ Open **http://localhost:5173**. Vite forwards `/api` to the backend (`API_PROXY_
 On Windows you can start both with `.\start.ps1` from the repository root.
 
 ---
+
+## Deployment (free tier)
+
+| Part | Host | Notes |
+|---|---|---|
+| Frontend | **Cloudflare Pages**, project root `frontend`, build `npm run build`, output `dist` | Build variables: `VITE_DESCOPE_PROJECT_ID`, `VITE_API_BASE` (backend URL) |
+| Backend | **Render** free web service from [`render.yaml`](render.yaml), Ohio region | Secrets are set in Render's dashboard (never in git); `FRONTEND_ORIGINS` = the Pages URL |
+| Database | **Neon** free Postgres, same region | Set `DATABASE_URL` to Neon's direct connection string; tables are created on startup |
+
+Both hosts redeploy automatically on every push to `main`. Render's free instance sleeps after 15 minutes idle, so
+the first request after that takes up to a minute. Shared files are stored in the database, so they survive restarts.
+Add the Pages domain to Descope's *Approved Domains* if your project restricts domains.
 
 ## Configuration reference
 
