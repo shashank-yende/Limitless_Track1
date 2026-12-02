@@ -79,14 +79,19 @@ export default function Chat({ providers, connections, workspace }) {
     setOpening(false);
   }
 
+  const abortRef = useRef(null);
+  function stop() { abortRef.current?.abort(); }
+
   async function send(text, spoken = false) {
     const msg = (text ?? input).trim();
     if (!msg || loading) return;
     setInput("");
     setMessages((m) => [...m, { role: "user", content: msg }]);
     setLoading(true);
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
     try {
-      const r = await api("/api/chat", { method: "POST", body: { message: msg, conversation_id: conversationId, provider, workspace_id: workspace?.id || null } });
+      const r = await api("/api/chat", { method: "POST", signal: ctrl.signal, body: { message: msg, conversation_id: conversationId, provider, workspace_id: workspace?.id || null } });
       setConversationId(r.conversation_id);
       const replyId = `r-${Date.now()}`;
       setMessages((m) => [...m, { role: "assistant", content: r.reply, meta: r, id: replyId }]);
@@ -95,6 +100,11 @@ export default function Chat({ providers, connections, workspace }) {
       if (r.switched_from?.length) checkModels();
       store.reload();
     } catch (e) {
+      if (e?.name === "AbortError") {
+        setMessages((m) => [...m, { role: "assistant", content: "_Response stopped._", id: `s-${Date.now()}` }]);
+        setLoading(false); abortRef.current = null; inputRef.current?.focus();
+        return;
+      }
       setMessages((m) => [...m, { role: "assistant", error: { message: e.message, code: e.code, problems: e.data?.problems } }]);
       if (e.code === "no_ai_model") checkModels(true);
     }
@@ -239,7 +249,9 @@ export default function Chat({ providers, connections, workspace }) {
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             placeholder={noModel ? "Set up an AI model above to start chatting" : "Ask about your repos, docs, channels, email or calendar…"}
             className="max-h-40 flex-1 resize-none bg-transparent px-3 py-2.5 text-sm leading-relaxed text-ink outline-none placeholder:text-muted disabled:cursor-not-allowed" />)}
-          {!voice.recording && <button className="btn-primary h-10 w-10 shrink-0 p-0" disabled={loading || noModel || !input.trim()} aria-label="Send"><Send size={16} /></button>}
+          {!voice.recording && (loading
+            ? <button type="button" onClick={stop} className="btn-primary h-10 w-10 shrink-0 p-0" aria-label="Stop response" title="Stop response"><Square size={14} fill="currentColor" /></button>
+            : <button className="btn-primary h-10 w-10 shrink-0 p-0" disabled={noModel || !input.trim()} aria-label="Send"><Send size={16} /></button>)}
         </div>
         {voice.error && (
           <div className="mx-auto mt-2 flex max-w-3xl items-start justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] text-amber-900 animate-fade-in">

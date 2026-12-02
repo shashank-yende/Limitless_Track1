@@ -31,15 +31,17 @@ const GENERIC = {
   503: "The service is temporarily unavailable. Please try again shortly.",
 };
 
-export async function api(path, { method = "GET", body } = {}) {
+export async function api(path, { method = "GET", body, signal } = {}) {
   let res;
   try {
     res = await fetch(BASE + path, {
       method,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${getSessionToken()}` },
       body: body ? JSON.stringify(body) : undefined,
+      signal,
     });
-  } catch {
+  } catch (e) {
+    if (e?.name === "AbortError") throw e;
     throw new ApiError("Can't reach the Sahakarya server. Check that the backend is running.", { code: "offline" });
   }
   const text = await res.text();
