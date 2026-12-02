@@ -3,7 +3,7 @@ import { Descope, useDescope, useSession, useUser } from "@descope/react-sdk";
 import {
   Bot, LayoutDashboard, FolderGit2, CheckCircle2, LogOut, ArrowRight, Github, HardDrive, Slack,
   ShieldCheck, Database, Brain, Zap, MessageSquareText, Inbox, KeyRound, Lock, Menu, X, Mail, CalendarDays,
-  Building2, FolderKanban, MessagesSquare, ChevronsUpDown, Crown, Plus,
+  Building2, FolderKanban, MessagesSquare, ChevronsUpDown, Crown, Plus, Gauge,
 } from "lucide-react";
 import { api } from "./api";
 import Dashboard from "./components/Dashboard";
@@ -13,6 +13,7 @@ import Actions from "./components/Actions";
 import Workspaces from "./components/Workspaces";
 import Projects from "./components/Projects";
 import Messages from "./components/Messages";
+import Observability from "./components/Observability";
 import { Logo } from "./components/ui";
 
 const TABS = [
@@ -23,11 +24,12 @@ const TABS = [
   { id: "messages", label: "Messages", Icon: MessagesSquare },
   { id: "sources", label: "Sources", Icon: FolderGit2 },
   { id: "actions", label: "Actions & Feedback", Icon: CheckCircle2 },
+  { id: "observability", label: "Observability", Icon: Gauge },
 ];
 const NAV_GROUPS = [
   { label: "Overview", items: ["dashboard", "chat"] },
   { label: "Collaborate", items: ["workspaces", "projects", "messages"] },
-  { label: "Tools", items: ["sources", "actions"] },
+  { label: "Tools", items: ["sources", "actions", "observability"] },
 ];
 const APPS = [["github", Github, "GitHub"], ["gdrive", HardDrive, "Google Drive"], ["slack", Slack, "Slack"],
   ["gmail", Mail, "Gmail"], ["gcalendar", CalendarDays, "Google Calendar"]];
@@ -38,6 +40,13 @@ export default function App() {
     return (
       <div className="grid h-screen place-items-center">
         <div className="flex items-center gap-3 text-sm text-muted"><Logo /> Loading workspace…</div>
+      </div>);
+  }
+  if (window.location.pathname.startsWith("/observability")) {
+    return (
+      <div className="min-h-screen bg-canvas p-4 sm:p-8">
+        <a href="/" className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-body"><Logo /> Sahakarya</a>
+        <Observability />
       </div>);
   }
   return isAuthenticated ? <Shell /> : <Landing />;
@@ -194,6 +203,7 @@ function Landing() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <a href="/privacy.html" className="text-sm font-semibold text-body hover:text-brand">Privacy Policy</a>
             <a href="/terms.html" className="text-sm font-semibold text-body hover:text-brand">Terms of Service</a>
+              <a href="/observability" className="text-sm font-semibold text-body hover:text-brand">Live status</a>
             <span className="meta">wHACKiest 2026 · Team LIMITLESS · Track: Make MCP Matter</span>
           </div>
         </div>
@@ -385,6 +395,7 @@ function Shell() {
           {tab === "messages" && <Messages key={activeWs} workspace={workspace} nav={nav} goTo={goTo} me={me} />}
           {tab === "sources" && <Sources connections={connections} />}
           {tab === "actions" && <Actions />}
+          {tab === "observability" && <Observability />}
         </div>
       </main>
     </div>

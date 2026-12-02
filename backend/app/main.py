@@ -26,6 +26,10 @@ app.include_router(collab_router)
 from .voice import router as voice_router  # noqa: E402
 
 app.include_router(voice_router)
+from .observability import metrics_middleware, router as obs_router  # noqa: E402
+
+app.include_router(obs_router)
+app.middleware("http")(metrics_middleware)
 
 
 @app.on_event("startup")
