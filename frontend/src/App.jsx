@@ -191,7 +191,11 @@ function Landing() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-6">
           <Logo />
-          <div className="meta">wHACKiest 2026 · Team LIMITLESS · Track: Make MCP Matter</div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a href="/privacy.html" className="text-sm font-semibold text-body hover:text-brand">Privacy Policy</a>
+            <a href="/terms.html" className="text-sm font-semibold text-body hover:text-brand">Terms of Service</a>
+            <span className="meta">wHACKiest 2026 · Team LIMITLESS · Track: Make MCP Matter</span>
+          </div>
         </div>
       </footer>
     </div>
